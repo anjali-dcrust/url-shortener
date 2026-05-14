@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkSnap — URL Shortener</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1c1c28;
+            --border: rgba(255,255,255,0.08);
+            --border-hover: rgba(255,255,255,0.16);
+            --accent: #7f6cf5;
+            --accent-dim: rgba(127,108,245,0.15);
+            --accent-glow: rgba(127,108,245,0.3);
+            --text: #f0f0f8;
+            --muted: #8888aa;
+            --danger: #e24b4a;
+            --success: #1d9e75;
+            --mono: 'DM Mono', monospace;
+            --sans: 'DM Sans', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 15px;
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        /* Grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                    linear-gradient(rgba(127,108,245,0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(127,108,245,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 56px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid rgba(127,108,245,0.3);
+            padding: 6px 16px;
+            border-radius: 100px;
+        }
+
+        .logo-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-size: clamp(36px, 6vw, 56px);
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        h1 span {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 15px;
+            font-weight: 400;
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 24px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: var(--border-hover); }
+
+        /* Input row */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+            margin-bottom: 16px;
+        }
+
+        .url-input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .url-input::placeholder { color: var(--muted); }
+
+        .url-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 24px;
+            font-family: var(--sans);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s, transform 0.15s;
+        }
+
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); opacity: 1; }
+        .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .options-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .expiry-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .expiry-select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Result */
+        .result-box {
+            background: var(--accent-dim);
+            border: 1px solid rgba(127,108,245,0.25);
+            border-radius: 14px;
+            padding: 18px 22px;
+            display: none;
+            margin-top: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .result-box.visible { display: flex; align-items: center; gap: 16px; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-url {
+            flex: 1;
+            font-family: var(--mono);
+            font-size: 14px;
+            color: var(--accent);
+            word-break: break-all;
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: 1px solid rgba(127,108,245,0.4);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: var(--accent);
+            font-size: 12px;
+            font-family: var(--sans);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .btn-copy:hover { background: var(--accent-dim); }
+        .btn-copy.copied { color: var(--success); border-color: var(--success); }
+
+        /* Error */
+        .error-msg {
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+        }
+        .error-msg.visible { display: block; }
+
+        /* Section title */
+        .section-title {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        /* URLs table */
+        .url-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .url-row {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            align-items: center;
+            transition: border-color 0.2s;
+        }
+
+        .url-row:hover { border-color: var(--border-hover); }
+
+        .url-short {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .url-original {
+            font-size: 12px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 400px;
+        }
+
+        .url-meta {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 4px;
+            display: flex;
+            gap: 14px;
+        }
+
+        .clicks-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(127,108,245,0.1);
+            color: var(--accent);
+            border-radius: 100px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-family: var(--mono);
+        }
+
+        .btn-delete {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: color 0.15s, background 0.15s;
+            line-height: 1;
+        }
+
+        .btn-delete:hover { color: var(--danger); background: rgba(226,75,74,0.1); }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 14px; height: 14px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* API note */
+        .api-note {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 32px;
+        }
+
+        .api-note h3 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            color: var(--muted);
+            letter-spacing: 0.05em;
+        }
+
+        .endpoint {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--surface2);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .method {
+            font-weight: 500;
+            min-width: 48px;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .method.post { background: rgba(127,108,245,0.2); color: #9b8cf8; }
+        .method.get  { background: rgba(29,158,117,0.2); color: #3cc49a; }
+        .method.del  { background: rgba(226,75,74,0.2); color: #e87c7b; }
+
+        .path { color: var(--text); }
+        .desc { color: var(--muted); margin-left: auto; font-size: 11px; font-family: var(--sans); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            LinkSnap
+        </div>
+        <h1>Short links.<br><span>Instant redirects.</span></h1>
+        <p class="subtitle">Powered by Spring Boot · Redis · MongoDB</p>
+    </header>
+
+    <!-- Shorten Card -->
+    <div class="card">
+        <div class="input-group">
+            <input
+                    type="url"
+                    class="url-input"
+                    id="urlInput"
+                    placeholder="https://your-very-long-url.com/goes/here"
+                    autocomplete="off"
+            />
+            <button class="btn-primary" id="shortenBtn" onclick="shortenUrl()">
+                Shorten
+            </button>
+        </div>
+
+        <div class="options-row">
+            <div class="expiry-wrap">
+                <span>Expires in</span>
+                <select class="expiry-select" id="expirySelect">
+                    <option value="">Never</option>
+                    <option value="1">1 day</option>
+                    <option value="7">7 days</option>
+                    <option value="30">30 days</option>
+                    <option value="90">90 days</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-url" id="resultUrl"></div>
+            <button class="btn-copy" id="copyBtn" onclick="copyResult()">Copy</button>
+        </div>
+    </div>
+
+    <!-- URL List -->
+    <div class="card">
+        <div class="section-title">Recent links</div>
+        <div class="url-list" id="urlList">
+            <div class="empty-state">Shortened links will appear here</div>
+        </div>
+    </div>
+
+    <!-- API Reference -->
+    <div class="api-note">
+        <h3>REST API endpoints</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/shorten</span>
+            <span class="desc">Create short URL</span>
+        </div>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/{code}</span>
+            <span class="desc">Redirect → original</span>
+        </div>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/stats/{code}</span>
+            <span class="desc">Click analytics</span>
+        </div>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/urls</span>
+            <span class="desc">List all mappings</span>
+        </div>
+        <div class="endpoint">
+            <span class="method del">DEL</span>
+            <span class="path">/api/urls/{code}</span>
+            <span class="desc">Delete mapping</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = '';  // same origin — Spring Boot serves this HTML
+
+    let lastResult = '';
+
+    async function shortenUrl() {
+        const input = document.getElementById('urlInput');
+        const btn = document.getElementById('shortenBtn');
+        const errEl = document.getElementById('errorMsg');
+        const resultBox = document.getElementById('resultBox');
+        const resultUrl = document.getElementById('resultUrl');
+        const expiry = document.getElementById('expirySelect').value;
+
+        const url = input.value.trim();
+        if (!url) { showError('Please enter a URL.'); return; }
+        if (!/^https?:\/\/.+/.test(url)) { showError('URL must start with http:// or https://'); return; }
+
+        clearError();
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Shortening…';
+
+        try {
+            const body = { url };
+            if (expiry) body.expiryDays = parseInt(expiry);
+
+            const res = await fetch(`${API}/api/shorten`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || 'Something went wrong');
+            }
+
+            const data = await res.json();
+            lastResult = data.shortUrl;
+            resultUrl.textContent = data.shortUrl;
+            resultBox.classList.add('visible');
+            input.value = '';
+
+            loadUrls();
+        } catch (e) {
+            showError(e.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Shorten';
+        }
+    }
+
+    async function loadUrls() {
+        try {
+            const res = await fetch(`${API}/api/urls`);
+            if (!res.ok) return;
+            const urls = await res.json();
+            renderUrls(urls.reverse());
+        } catch (_) {}
+    }
+
+    function renderUrls(urls) {
+        const list = document.getElementById('urlList');
+        if (!urls.length) {
+            list.innerHTML = '<div class="empty-state">Shortened links will appear here</div>';
+            return;
+        }
+
+        list.innerHTML = urls.map(u => {
+            const shortUrl = `${window.location.origin}/${u.shortCode}`;
+            const created = new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+            const expires = u.expiresAt
+                ? new Date(u.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+                : 'Never';
+            return `
+        <div class="url-row">
+          <div>
+            <div class="url-short">${shortUrl}</div>
+            <div class="url-original" title="${escHtml(u.originalUrl)}">${escHtml(u.originalUrl)}</div>
+            <div class="url-meta">
+              <span class="clicks-badge">↗ ${u.clickCount} clicks</span>
+              <span>Created ${created}</span>
+              <span>Expires ${expires}</span>
+            </div>
+          </div>
+          <button class="btn-delete" onclick="deleteUrl('${u.shortCode}')" title="Delete">✕</button>
+        </div>`;
+        }).join('');
+    }
+
+    async function deleteUrl(code) {
+        if (!confirm('Delete this short link?')) return;
+        try {
+            await fetch(`${API}/api/urls/${code}`, { method: 'DELETE' });
+            loadUrls();
+        } catch (_) {}
+    }
+
+    function copyResult() {
+        const btn = document.getElementById('copyBtn');
+        navigator.clipboard.writeText(lastResult).then(() => {
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+        });
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('errorMsg');
+        el.textContent = msg;
+        el.classList.add('visible');
+    }
+
+    function clearError() {
+        const el = document.getElementById('errorMsg');
+        el.textContent = '';
+        el.classList.remove('visible');
+        document.getElementById('resultBox').classList.remove('visible');
+    }
+
+    function escHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    document.getElementById('urlInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') shortenUrl();
+    });
+
+    loadUrls();
+</script>
+</body>
+</html>

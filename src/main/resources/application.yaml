@@ -1,0 +1,24 @@
+server:
+  port: 8081
+
+spring:
+  web:
+    resources:
+      static-locations: classpath:/static/
+  application:
+    name: url-shortener
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: yourpassword   # uncomment if Redis has auth
+      timeout: 2000ms
+    mongodb:
+      uri: mongodb://localhost:27017/urlshortener
+      database: urlshortener
+
+app:
+  base-url: http://localhost:8081
+  redis-ttl-hours: 24        # Cache TTL: 24 hours
+  short-code-length: 7       # Length of generated short codes
