@@ -54,7 +54,7 @@ View all shortened links with click counts, creation dates, and expiry info.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Kartik-Verma-Nnl/url-shortener.git
+git clone https://github.com/anjali-dcrust/url-shortener.git
 cd url-shortener
 ```
 
@@ -215,5 +215,5 @@ This project is open source and available under the [MIT License](LICENSE).
 ---
 
 <p align="center">
-  Built with ❤️ by <a href="https://github.com/Kartik-Verma-Nnl">Kartik Verma</a>
+  Built with ❤️ by <a href="https://github.com/anjali-dcrust">Anjali</a>
 </p>
